@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#10131c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>CodeNest — Offline Studio</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app-shell" id="appShell">
+
+  <!-- TOP BAR -->
+  <header class="topbar" id="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open files">☰</button>
+    <div class="brand">
+      <div class="brand-mark">&lt;/&gt;</div>
+      <div class="brand-text"><b>CodeNest</b><small>OFFLINE</small></div>
+    </div>
+    <input id="projectName" class="project-name" value="My First Project" aria-label="Project name" spellcheck="false">
+    <div class="save-indicator" id="saveStatus" title="Save status"><span class="save-dot"></span></div>
+    <button class="icon-btn" id="moreBtn" aria-label="More">⋮</button>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs-strip" id="openTabs"></div>
+
+  <!-- EDITOR AREA -->
+  <main class="main-area" id="mainArea">
+    <div class="editor-wrap" id="editorWrap">
+      <div class="line-numbers" id="lineNumbers">1</div>
+      <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor" wrap="off"></textarea>
+    </div>
+
+    <!-- DESKTOP PREVIEW PANE -->
+    <div class="desktop-preview" id="desktopPreview">
+      <div class="desktop-preview-head">
+        <div class="pv-tabs">
+          <button class="pv-tab active" data-pv="preview">Preview</button>
+          <button class="pv-tab" data-pv="console">Console <span class="badge" id="errorCount">0</span></button>
+          <button class="pv-tab" data-pv="problems">Problems</button>
+        </div>
+        <div class="pv-actions">
+          <select id="viewport" class="vp-select">
+            <option value="100%">Fit</option>
+            <option value="1024px">1024</option>
+            <option value="768px">768</option>
+            <option value="390px">390</option>
+            <option value="320px">320</option>
+          </select>
+          <button class="pv-icon" id="refreshPreview" title="Refresh">⟳</button>
+          <button class="pv-icon" id="previewFullDesktop" title="Fullscreen">⛶</button>
+        </div>
+      </div>
+      <div class="pv-body">
+        <div class="pv-view active" id="pv-preview">
+          <div class="preview-stage"><div class="preview-frame" id="previewFrameWrap"><iframe id="preview" title="Preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" srcdoc="<body style='font-family:system-ui;padding:2rem;color:#888'>Press Run to preview.</body>"></iframe></div></div>
+        </div>
+        <div class="pv-view" id="pv-console"><div id="consoleOutput" class="log-output"><div class="log-muted">Console output appears here after Run.</div></div></div>
+        <div class="pv-view" id="pv-problems"><div id="problemsOutput" class="log-output"><div class="log-muted">No known problems.</div></div></div>
+      </div>
+    </div>
+
+    <!-- EDITOR SPLITTER (DESKTOP) -->
+    <div class="splitter" id="splitter" hidden></div>
+  </main>
+
+  <!-- MOBILE ACTION BAR -->
+  <nav class="action-bar" id="actionBar">
+    <button class="ab-btn" id="abFiles" data-label="Files"><span>📁</span><small>Files</small></button>
+    <button class="ab-btn" id="abFind" data-label="Find"><span>⌕</span><small>Find</small></button>
+    <button class="ab-btn" id="abUndo" data-label="Undo"><span>↶</span><small>Undo</small></button>
+    <button class="ab-btn" id="abRedo" data-label="Redo"><span>↷</span><small>Redo</small></button>
+    <button class="ab-btn ab-run" id="abRun" data-label="Run"><span>▶</span><small>Run</small></button>
+  </nav>
+
+  <!-- FILES DRAWER -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" data-panel="files">Files</button>
+        <button class="drawer-tab" data-panel="projects">Projects</button>
+        <button class="drawer-tab" data-panel="templates">Templates</button>
+        <button class="drawer-tab" data-panel="settings">Settings</button>
+      </div>
+      <button class="drawer-close" id="drawerClose">✕</button>
+    </div>
+    <div class="drawer-body">
+      <section class="drawer-panel active" id="dp-files">
+        <div class="panel-head-row">
+          <span>EXPLORER</span>
+          <div class="panel-head-actions">
+            <button id="newFile" title="New file">📝</button>
+            <button id="newFolder" title="New folder">📁 </button>
+          </div>
+        </div>
+        <div id="fileTree" class="file-tree"></div>
+        <div class="drawer-foot">
+          <span id="storageLabel">IndexedDB · Local</span>
+          <button id="storageInfo">ⓘ</button>
+        </div>
+      </section>
+      <section class="drawer-panel" id="dp-projects">
+        <div class="panel-head-row"><span>PROJECTS</span><button id="projectAdd">＋</button></div>
+        <div id="projectList" class="project-list"></div>
+      </section>
+      <section class="drawer-panel" id="dp-templates">
+        <div class="panel-head-row"><span>STARTER TEMPLATES</span></div>
+        <div id="templateList" class="template-list"></div>
+      </section>
+      <section class="drawer-panel" id="dp-settings">
+        <div class="panel-head-row"><span>SETTINGS</span></div>
+        <div class="settings-content">
+          <label>Appearance
+            <select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">System</option></select>
+          </label>
+          <label>Editor font size <input id="fontSize" type="range" min="12" max="22" value="14"><span id="fontSizeVal">14px</span></label>
+          <label class="check-row"><input id="autoRun" type="checkbox"> Auto run on save (desktop)</label>
+          <button id="clearAll" class="danger-btn">Clear all local projects</button>
+          <p class="muted">Projects stored in IndexedDB. Export backups regularly.</p>
+          <p class="muted small">CodeNest v2.0 · Offline Studio</p>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- PREVIEW BOTTOM SHEET -->
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+  <div class="sheet" id="sheet" aria-hidden="true">
+    <div class="sheet-handle" id="sheetHandle"><span></span></div>
+    <div class="sheet-head">
+      <div class="sheet-tabs">
+        <button class="sheet-tab active" data-sheet="preview">Preview</button>
+        <button class="sheet-tab" data-sheet="console">Console <span class="badge" id="errorCountMobile">0</span></button>
+        <button class="sheet-tab" data-sheet="problems">Problems</button>
+      </div>
+      <div class="sheet-actions">
+        <button id="sheetRefresh" title="Refresh">⟳</button>
+        <button id="sheetFullscreen" title="Fullscreen">⛶</button>
+        <button id="sheetClose" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <div class="sheet-view active" id="sv-preview">
+        <iframe id="previewMobile" title="Preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" srcdoc="<body style='font-family:system-ui;padding:2rem;color:#888'>Press Run to preview.</body>"></iframe>
+      </div>
+      <div class="sheet-view" id="sv-console"><div id="consoleOutputMobile" class="log-output"><div class="log-muted">Console output appears here after Run.</div></div></div>
+      <div class="sheet-view" id="sv-problems"><div id="problemsOutputMobile" class="log-output"><div class="log-muted">No known problems.</div></div></div>
+    </div>
+  </div>
+
+  <!-- MORE MENU -->
+  <div class="menu-backdrop" id="moreBackdrop" hidden></div>
+  <div class="more-menu" id="moreMenu" aria-hidden="true" hidden>
+    <button class="menu-item" id="miNew">＋ New project</button>
+    <button class="menu-item" id="miImport">⇧ Import project</button>
+    <button class="menu-item" id="miExport">⇩ Export ZIP</button>
+    <button class="menu-item" id="miSave">✓ Save file</button>
+    <button class="menu-item" id="miTemplates">✦ Templates</button>
+    <button class="menu-item" id="miSettings">⚙ Settings</button>
+    <button class="menu-item" id="miFullscreen">⛶ Preview fullscreen</button>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-backdrop hidden" id="modal">
+    <div class="modal">
+      <div class="modal-head"><h3 id="modalTitle">Create</h3><button id="modalClose">✕</button></div>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="btn-text" id="modalCancel">Cancel</button>
+        <button class="btn-primary" id="modalConfirm">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM DIALOG -->
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="modal">
+      <div class="modal-head"><h3 id="confirmTitle">Confirm</h3></div>
+      <p class="confirm-msg" id="confirmMsg"></p>
+      <div class="modal-actions">
+        <button class="btn-text" id="confirmCancel">Cancel</button>
+        <button class="btn-danger" id="confirmOk">Delete</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- FIND BAR -->
+<div class="find-bar" id="findBar" hidden>
+  <input type="text" id="findInput" placeholder="Find..." autocomplete="off" spellcheck="false">
+  <span class="find-count" id="findCount">0/0</span>
+  <button class="find-btn" id="findPrev" title="Previous">↑</button>
+  <button class="find-btn" id="findNext" title="Next">↓</button>
+  <button class="find-btn find-close" id="findClose" title="Close">✕</button>
+</div>
+
+<!-- FIND HIGHLIGHT OVERLAY -->
+<div class="find-overlay" id="findOverlay" hidden></div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <input type="file" id="fileInput" hidden accept=".zip,.json">
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
